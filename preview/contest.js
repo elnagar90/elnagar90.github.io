@@ -62,15 +62,17 @@
       .then(function () {
         firebase.initializeApp(window.FB_CONFIG);
         st.fb = { auth: firebase.auth(), db: firebase.firestore() };
-        st.fb.auth.getRedirectResult().then(function (r) {
-          window.__rd = r && r.user ? 'user:' + r.user.email : 'none';
-        }).catch(function (e) { window.__rd = 'err:' + (e && e.code) + ':' + (e && e.message); });
+        st.fb.auth.getRedirectResult().catch(function () {});
         st.fb.auth.onAuthStateChanged(function (u) {
           st.user = u; st.ready = true;
-          if (u) saveProfile(u);
-          if (u && sessionStorage.getItem('el.contestIntent') === '1') {
+          var intent = sessionStorage.getItem('el.contestIntent') === '1';
+          if (u) {
+            saveProfile(u);
             sessionStorage.removeItem('el.contestIntent');
-            if (location.hash.indexOf('#/contest') !== 0) { A.go('#/contest'); return; }
+            if (intent && location.hash.indexOf('#/contest') !== 0) { A.go('#/contest'); return; }
+          } else if (intent) {
+            sessionStorage.removeItem('el.contestIntent');
+            A.toast(c('err'));
           }
           if (location.hash.indexOf('#/contest') === 0) render(st.tab);
         });
@@ -140,6 +142,9 @@
     var h = A.topbar() + '<div style="padding:6px 14px 0"><div class="gtitle" style="padding-top:6px">' + esc(c('title')) + '</div>' +
       '<div class="csub">' + esc(c('sub')) + '</div><div id="cbody">' + A.loading() + '</div></div>' + A.tabbar('more');
     A.view.innerHTML = h;
+    setTimeout(function () {
+      if (!st.ready) { st.ready = true; paintBody(); }
+    }, 8000);
     loadFirebase().then(function () {
       if (!st.ready) return; // waiting for first auth callback
       return (st.user ? loadMine() : Promise.resolve()).then(function () { return fetchRound(); }).then(paintBody);
