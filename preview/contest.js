@@ -62,7 +62,9 @@
       .then(function () {
         firebase.initializeApp(window.FB_CONFIG);
         st.fb = { auth: firebase.auth(), db: firebase.firestore() };
-        st.fb.auth.getRedirectResult().catch(function () {});
+        st.fb.auth.getRedirectResult().then(function (r) {
+          window.__rd = r && r.user ? 'user:' + r.user.email : 'none';
+        }).catch(function (e) { window.__rd = 'err:' + (e && e.code) + ':' + (e && e.message); });
         st.fb.auth.onAuthStateChanged(function (u) {
           st.user = u; st.ready = true;
           if (u) saveProfile(u);
