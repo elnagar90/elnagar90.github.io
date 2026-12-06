@@ -62,9 +62,14 @@
       .then(function () {
         firebase.initializeApp(window.FB_CONFIG);
         st.fb = { auth: firebase.auth(), db: firebase.firestore() };
+        st.fb.auth.getRedirectResult().catch(function () {});
         st.fb.auth.onAuthStateChanged(function (u) {
           st.user = u; st.ready = true;
           if (u) saveProfile(u);
+          if (u && sessionStorage.getItem('el.contestIntent') === '1') {
+            sessionStorage.removeItem('el.contestIntent');
+            if (location.hash.indexOf('#/contest') !== 0) { A.go('#/contest'); return; }
+          }
           if (location.hash.indexOf('#/contest') === 0) render(st.tab);
         });
       });
@@ -226,15 +231,22 @@
     }).catch(function () { el.innerHTML = A.emptyBox(c('err')); });
   }
 
+  function useRedirect() { return /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent); }
+  function startSignIn(provider) {
+    sessionStorage.setItem('el.contestIntent', '1');
+    if (useRedirect()) { st.fb.auth.signInWithRedirect(provider).catch(function () { A.toast(c('err')); }); return; }
+    st.fb.auth.signInWithPopup(provider).catch(function (e) {
+      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+        st.fb.auth.signInWithRedirect(provider).catch(function () { A.toast(c('err')); });
+      } else if (e && e.code !== 'auth/popup-closed-by-user') { A.toast(c('err')); }
+    });
+  }
   function bind() {
     var g = document.getElementById('c-google'), f = document.getElementById('c-fb'), o = document.getElementById('c-out'), d = document.getElementById('c-del');
-    if (g) g.onclick = function () {
-      var p = new firebase.auth.GoogleAuthProvider();
-      st.fb.auth.signInWithPopup(p).catch(function (e) { if (e && e.code !== 'auth/popup-closed-by-user') A.toast(c('err')); });
-    };
+    if (g) g.onclick = function () { startSignIn(new firebase.auth.GoogleAuthProvider()); };
     if (f) f.onclick = function () {
       if (!window.FB_FACEBOOK) { A.toast(c('fbSoon')); return; }
-      st.fb.auth.signInWithPopup(new firebase.auth.FacebookAuthProvider()).catch(function () { A.toast(c('err')); });
+      startSignIn(new firebase.auth.FacebookAuthProvider());
     };
     if (o) o.onclick = function () { st.fb.auth.signOut().then(function () { st.mine = {}; paintBody(); }); };
     if (d) d.onclick = function (e) {
