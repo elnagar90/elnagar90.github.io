@@ -285,3 +285,8 @@ html[data-theme="light"] .tabbar{background:rgba(255,255,255,.97)}
 .seg button{padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:800;color:var(--dim)}
 .seg button.on{background:var(--accent-solid);color:#04231a}
 .about{font-size:12px;color:var(--dim);line-height:1.7;padding:6px 2px}
+
+/* ---------- logo backing: keep dark/white crests visible on dark cards ---------- */
+.mlogo,.glogo,.crow img{background:#fff;border-radius:50%;padding:2px}
+.feat .fteam img,.mhero .ht img{background:#fff;border-radius:50%;padding:3px}
+.mhead .lp img,.last5 .l5t img,table.tbl .tt img,.srow img,.chip img,.lopt img{background:#fff;border-radius:50%;padding:1px}

@@ -450,7 +450,7 @@
     } else if (m.state === 'post') {
       h += '<div class="fscore">' + esc(m.home.score == null ? '-' : m.home.score) + ' - ' + esc(m.away.score == null ? '-' : m.away.score) + '</div><div class="mmin ft">' + esc(m.statusText || '') + '</div>';
     } else {
-      h += '<div class="fscore" style="font-size:16px">' + esc(timeStr(m.date)) + '</div><div class="mmin ft">' + esc(m.statusText || t('soon')) + '</div>';
+      h += '<div class="fscore" style="font-size:16px">' + esc(timeStr(m.date)) + '</div><div class="mmin ft">' + esc(t('soon')) + '</div>';
     }
     h += '</div>';
     h += '<div class="fteam">' + (m.away.logo ? '<img src="' + esc(m.away.logo) + '" alt="" loading="lazy">' : '') + '<span>' + esc(teamName(m.away.name)) + '</span></div>';
