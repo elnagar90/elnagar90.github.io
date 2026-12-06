@@ -1,0 +1,24 @@
+{
+ "name": "ELNagar 90",
+ "short_name": "ELNagar 90",
+ "description": "Live football scores, fixtures, standings and line-ups in Arabic and English",
+ "start_url": "/?source=pwa",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#0b0e17",
+ "theme_color": "#0b0e17",
+ "icons": [
+  {
+   "src": "icon-192-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "icon-512-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

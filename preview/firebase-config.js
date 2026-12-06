@@ -1,0 +1,1 @@
+window.FB_CONFIG={apiKey:"AIzaSyBjnn82cOPzlEfZKUi57q64z6PbwA0X388",authDomain:"elnagar90-8948e.firebaseapp.com",projectId:"elnagar90-8948e",storageBucket:"elnagar90-8948e.firebasestorage.app",messagingSenderId:"920728060452",appId:"1:920728060452:web:cbf0f998abbb5c2c48ceb1"};
