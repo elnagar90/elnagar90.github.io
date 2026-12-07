@@ -13,26 +13,34 @@
       signIn: 'سجّل دخولك عشان تشارك', google: 'الدخول بجوجل', facebook: 'الدخول بفيسبوك', out: 'تسجيل الخروج',
       tabPick: 'توقّع', tabMine: 'توقعاتي', tabBoard: 'المتصدرون',
       rules: 'كل توقع صح = 3 نقاط. التوقع يتقفل لحظة بداية المباراة. جولة جديدة كل أسبوع. نقاط بس، من غير أي جوائز مالية أو اشتراك.',
-      privacy: 'الخصوصية: بنحفظ اسمك وصورتك من حسابك بس، وتوقعاتك. مفيش أي بيانات تانية ومش بنشاركها مع حد. تقدر تمسح حسابك من هنا.',
+      privacy: 'الخصوصية: بنحفظ اسمك وصورتك من حساب جوجل، وتوقعاتك. مفيش بيانات تانية ومش بنشاركها مع أي حد تاني.',
+      visible: 'اسمك وصورتك من حسابك هيظهروا لبقية اللاعبين في جدول المتصدرين.',
       deleteMe: 'مسح بياناتي', home: 'فوز', draw: 'تعادل', away: 'فوز',
       locked: 'اتقفل', picked: 'توقعك', noMatches: 'مفيش مباريات متاحة للتوقع دلوقتي',
       noPicks: 'لسه ماتوقعتش أي مباراة', rank: 'الترتيب', player: 'اللاعب', pts: 'نقاط', hit: 'صح',
       week: 'جولة الأسبوع', saved: 'تم حفظ توقعك', needLogin: 'سجّل دخولك الأول', err: 'حصلت مشكلة، جرّب تاني',
       loadingLb: 'جاري حساب المتصدرين', noBoard: 'لسه مفيش نتائج في الجولة دي', correct: 'صح', wrong: 'غلط', pending: 'في الانتظار',
-      fbSoon: 'الدخول بفيسبوك هيتفعّل قريبًا', banner: 'مسابقات النجار 90: توقّع واكسب نقاط', deleted: 'تم مسح بياناتك'
+      fbSoon: 'الدخول بفيسبوك هيتفعّل قريبًا', banner: 'مسابقات النجار 90: توقّع واكسب نقاط',
+      delDone: 'تم مسح بياناتك وحسابك',
+      delPartial: 'اتمسحت توقعاتك واسمك من المسابقات، بس حساب الدخول لسه موجود. سجّل دخول تاني واضغط مسح بياناتي تاني عشان يتمسح خالص.',
+      delAsk: 'هيتمسح حسابك وتوقعاتك خالص. متأكد؟'
     },
     en: {
       title: 'Contests', sub: 'Predict each match before kick-off and earn a point for every right call',
       signIn: 'Sign in to play', google: 'Continue with Google', facebook: 'Continue with Facebook', out: 'Sign out',
       tabPick: 'Predict', tabMine: 'My picks', tabBoard: 'Leaderboard',
       rules: 'Each correct pick = 3 points. Picks lock at kick-off. A new round every week. Points only, no cash prizes and no entry fee.',
-      privacy: 'Privacy: we store only your name and photo from your account, plus your picks. Nothing else, and we share nothing. You can delete your data from here.',
+      privacy: 'Privacy: we store your name and photo from your Google account, plus your picks. Nothing else, and we share it with nobody else.',
+      visible: 'Your name and photo from your account will be visible to other players on the leaderboard.',
       deleteMe: 'Delete my data', home: 'Win', draw: 'Draw', away: 'Win',
       locked: 'Locked', picked: 'Your pick', noMatches: 'No matches open for picks right now',
       noPicks: 'You have not made any picks yet', rank: 'Rank', player: 'Player', pts: 'Pts', hit: 'Hits',
       week: 'Weekly round', saved: 'Pick saved', needLogin: 'Sign in first', err: 'Something went wrong, try again',
       loadingLb: 'Calculating leaderboard', noBoard: 'No results in this round yet', correct: 'Correct', wrong: 'Wrong', pending: 'Pending',
-      fbSoon: 'Facebook sign-in is coming soon', banner: 'ELNagar 90 Contests: predict and earn points', deleted: 'Your data was deleted'
+      fbSoon: 'Facebook sign-in is coming soon', banner: 'ELNagar 90 Contests: predict and earn points',
+      delDone: 'Your data and account were deleted',
+      delPartial: 'Your picks and your name were removed, but your sign-in account still exists. Sign in again and press delete again to remove it fully.',
+      delAsk: 'This deletes your account and your picks. Are you sure?'
     }
   };
   function c(k) { return TX[isAr() ? 'ar' : 'en'][k] || k; }
@@ -80,7 +88,7 @@
     return st.loadingFb;
   }
   function saveProfile(u) {
-    st.fb.db.collection('users').doc(u.uid).set({
+    st.fb.db.collection('players').doc(u.uid).set({
       name: (u.displayName || 'Player').slice(0, 40), photo: u.photoURL || '', updated: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true }).catch(function () {});
   }
@@ -155,6 +163,7 @@
 
   function loginBox() {
     return '<div class="cbox"><div class="ct">' + esc(c('signIn')) + '</div>' +
+      '<div class="cvis">' + esc(c('visible')) + '</div>' +
       '<button class="cbtn g" id="c-google"><span class="gi">G</span>' + esc(c('google')) + '</button>' +
       '<button class="cbtn f" id="c-fb"><span class="gi">f</span>' + esc(c('facebook')) + '</button>' +
       '<div class="cnote">' + esc(c('privacy')) + '</div></div>';
@@ -227,7 +236,7 @@
       });
       var arr = Object.keys(sc).map(function (k) { return sc[k]; }).sort(function (a, b) { return b.pts - a.pts || b.hit - a.hit; }).slice(0, 30);
       if (!arr.length) { el.innerHTML = A.emptyBox(c('noBoard')); return; }
-      return Promise.all(arr.map(function (r) { return st.fb.db.collection('users').doc(r.uid).get().then(function (d) { r.u = d.exists ? d.data() : {}; }); })).then(function () {
+      return Promise.all(arr.map(function (r) { return st.fb.db.collection('players').doc(r.uid).get().then(function (d) { r.u = d.exists ? d.data() : {}; }).catch(function () { r.u = {}; }); })).then(function () {
         var h = '<div class="clb"><div class="clh"><span>' + esc(c('rank')) + '</span><span>' + esc(c('player')) + '</span><span>' + esc(c('hit')) + '</span><span>' + esc(c('pts')) + '</span></div>';
         arr.forEach(function (r, i) {
           h += '<div class="clr' + (st.user && r.uid === st.user.uid ? ' me' : '') + '"><span>' + (i + 1) + '</span><span class="cpl">' +
@@ -258,11 +267,25 @@
     if (o) o.onclick = function () { st.fb.auth.signOut().then(function () { st.mine = {}; paintBody(); }); };
     if (d) d.onclick = function (e) {
       e.preventDefault();
-      var uid = st.user.uid;
-      st.fb.db.collection('predictions').where('uid', '==', uid).get().then(function (qs) {
-        var b = st.fb.db.batch(); qs.forEach(function (x) { b.delete(x.ref); }); b.delete(st.fb.db.collection('users').doc(uid)); return b.commit();
-      }).then(function () { return st.user.delete().catch(function () { return st.fb.auth.signOut(); }); })
-        .then(function () { st.mine = {}; A.toast(c('deleted')); }).catch(function () { A.toast(c('err')); });
+      if (!st.user) { A.toast(c('needLogin')); return; }
+      if (!window.confirm(c('delAsk'))) return;
+      var uid = st.user.uid, db = st.fb.db;
+      db.collection('predictions').where('uid', '==', uid).get().then(function (qs) {
+        var b = db.batch();
+        qs.forEach(function (x) { b.delete(x.ref); });
+        b.delete(db.collection('players').doc(uid));
+        return b.commit();
+      }).then(function () {
+        return st.user.delete().then(function () { return 'gone'; })
+          .catch(function (err) { return 'kept:' + ((err && err.code) || 'unknown'); });
+      }).then(function (res) {
+        st.mine = {};
+        if (res === 'gone') { A.toast(c('delDone')); paintBody(); return; }
+        A.toast(c('delPartial'));
+        if (res === 'kept:auth/requires-recent-login') {
+          st.fb.auth.signOut().then(function () { st.user = null; paintBody(); });
+        }
+      }).catch(function () { A.toast(c('err')); });
     };
     document.querySelectorAll('[data-ctab]').forEach(function (b) { b.onclick = function () { st.tab = b.getAttribute('data-ctab'); paintBody(); }; });
     document.querySelectorAll('[data-pick]').forEach(function (b) {
