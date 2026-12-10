@@ -290,3 +290,40 @@ html[data-theme="light"] .tabbar{background:rgba(255,255,255,.97)}
 .mlogo,.glogo,.crow img{background:#fff;border-radius:50%;padding:2px}
 .feat .fteam img,.mhero .ht img{background:#fff;border-radius:50%;padding:3px}
 .mhead .lp img,.last5 .l5t img,table.tbl .tt img,.srow img,.chip img,.lopt img{background:#fff;border-radius:50%;padding:1px}
+
+/* ---------- responsive: tablet & desktop (wide/landscape) ---------- */
+@media (min-width:760px){
+  html,body{max-width:100%}
+  #shell{max-width:1180px;padding-bottom:calc(var(--nav-h) + 24px);
+    border-inline:1px solid var(--line);box-shadow:0 0 70px rgba(0,0,0,.35)}
+  #view{padding:0 22px 34px}
+  .topbar{padding:16px 22px 8px}
+  .brand-txt{font-size:17px}
+  .brand-mark{width:32px;height:32px}
+  .datenav{padding:8px 22px 12px}
+  .daystrip{padding:0 22px 12px}
+  .chips{padding:0 22px 12px}
+  #list{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .group{margin:0 0 16px}
+  .mrow{grid-template-columns:1fr 96px 1fr;padding:13px 16px}
+  .mname{font-size:14px}
+  .feat{padding:18px}
+  .feat .fteam img{width:60px;height:60px}
+  .mhead .lp{max-width:360px}
+  .mhero{grid-template-columns:1fr 150px 1fr;padding:10px 22px 20px}
+  .mhero .ht img{width:76px;height:76px}
+  table.tbl{font-size:13.5px}
+  .tabbar{max-width:1180px;border-inline:1px solid var(--line)}
+  .tabbar a{font-size:11.5px}
+  .sheet{max-width:760px}
+  .lgrid{grid-template-columns:1fr 1fr 1fr}
+  .tabs{padding:0 16px}
+  .toast{bottom:calc(var(--nav-h) + 26px)}
+}
+@media (min-width:1200px){
+  #list{grid-template-columns:1fr 1fr 1fr}
+}
+@media (max-width:759px){
+  html,body{max-width:100%;overflow-x:hidden}
+  #shell{max-width:520px}
+}
