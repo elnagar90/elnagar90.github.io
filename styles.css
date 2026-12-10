@@ -301,8 +301,8 @@ html[data-theme="light"] .tabbar{background:rgba(255,255,255,.97)}
   .brand-txt{font-size:17px}
   .brand-mark{width:32px;height:32px}
   .datenav{padding:8px 22px 12px}
-  .daystrip{padding:0 22px 12px}
-  .chips{padding:0 22px 12px}
+  .daystrip{padding:0 22px 12px;justify-content:space-between}
+  .chips{padding:0 22px 12px;justify-content:center}
   #list{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
   .group{margin:0 0 16px}
   .mrow{grid-template-columns:1fr 96px 1fr;padding:13px 16px}
