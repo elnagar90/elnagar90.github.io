@@ -1,2 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://elnagar90.github.io/</loc><changefreq>hourly</changefreq></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://elnagar90.github.io/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
+<url><loc>https://elnagar90.github.io/articles.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+<url><loc>https://elnagar90.github.io/article-var.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+<url><loc>https://elnagar90.github.io/article-offside.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+<url><loc>https://elnagar90.github.io/article-standings.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+<url><loc>https://elnagar90.github.io/article-added-time.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+<url><loc>https://elnagar90.github.io/article-cards.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+<url><loc>https://elnagar90.github.io/about.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+<url><loc>https://elnagar90.github.io/contact.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+<url><loc>https://elnagar90.github.io/privacy.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+<url><loc>https://elnagar90.github.io/terms.html</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+</urlset>
