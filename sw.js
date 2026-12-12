@@ -1,6 +1,6 @@
-var C='el-v4';
+var C='el-v5';
 self.addEventListener('install',function(e){self.skipWaiting()});
-self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){if(k!==C)return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){if(k!==C)return caches.delete(k)}))}).then(function(){self.clients.claim()}))});
 self.addEventListener('fetch',function(e){
   var u=new URL(e.request.url);
   if(e.request.method!=='GET')return;
