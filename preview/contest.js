@@ -70,7 +70,11 @@
       .then(function () {
         firebase.initializeApp(window.FB_CONFIG);
         st.fb = { auth: firebase.auth(), db: firebase.firestore() };
-        st.fb.auth.getRedirectResult().catch(function () {});
+        st.redirectChecked = false;
+        st.fb.auth.getRedirectResult().catch(function () { return null; }).then(function () {
+          st.redirectChecked = true;
+          failIntentIfStillOut();
+        });
         st.fb.auth.onAuthStateChanged(function (u) {
           st.user = u; st.ready = true;
           var intent = sessionStorage.getItem('el.contestIntent') === '1';
@@ -78,14 +82,21 @@
             saveProfile(u);
             sessionStorage.removeItem('el.contestIntent');
             if (intent && location.hash.indexOf('#/contest') !== 0) { A.go('#/contest'); return; }
-          } else if (intent) {
-            sessionStorage.removeItem('el.contestIntent');
-            A.toast(c('err'));
+          } else {
+            failIntentIfStillOut();
           }
           if (location.hash.indexOf('#/contest') === 0) render(st.tab);
         });
       });
     return st.loadingFb;
+  }
+  /* only report a failed sign-in once the redirect result has been checked,
+     so the first (signed-out) auth callback does not show a false error */
+  function failIntentIfStillOut() {
+    if (st.user || !st.redirectChecked) return;
+    if (sessionStorage.getItem('el.contestIntent') !== '1') return;
+    sessionStorage.removeItem('el.contestIntent');
+    A.toast(c('err'));
   }
   function saveProfile(u) {
     st.fb.db.collection('players').doc(u.uid).set({
@@ -247,14 +258,25 @@
     }).catch(function () { el.innerHTML = A.emptyBox(c('err')); });
   }
 
-  function useRedirect() { return /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent); }
+  /* Popup first on every device, including phones. The redirect flow relies on the
+     Firebase auth handler storing the result on firebaseapp.com and the app reading it
+     back through a cross-site iframe, which browsers with partitioned third-party
+     storage block: the handler returns but the session never arrives. Popup delivers
+     the credential straight to the opener, so it works. Redirect stays as a fallback
+     only for browsers that refuse to open the popup. */
   function startSignIn(provider) {
     sessionStorage.setItem('el.contestIntent', '1');
-    if (useRedirect()) { st.fb.auth.signInWithRedirect(provider).catch(function () { A.toast(c('err')); }); return; }
     st.fb.auth.signInWithPopup(provider).catch(function (e) {
-      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request' || e.code === 'auth/operation-not-supported-in-this-environment')) {
-        st.fb.auth.signInWithRedirect(provider).catch(function () { A.toast(c('err')); });
-      } else if (e && e.code !== 'auth/popup-closed-by-user') { A.toast(c('err')); }
+      var code = e && e.code;
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        st.fb.auth.signInWithRedirect(provider).catch(function () {
+          sessionStorage.removeItem('el.contestIntent');
+          A.toast(c('err'));
+        });
+        return;
+      }
+      sessionStorage.removeItem('el.contestIntent');
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') A.toast(c('err'));
     });
   }
   function bind() {
