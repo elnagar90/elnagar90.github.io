@@ -4,7 +4,17 @@
   var A = window.EL_API;
   if (!A) return;
   var esc = A.esc, isAr = A.isAr, pad = A.pad;
-  var SLUGS = ['egy.1', 'ksa.1', 'uefa.champions', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'caf.champions', 'uefa.europa'];
+  /* The ten competitions this page covers, by their ESPN league id (the `l:` part of an
+     event uid). egy.1 has no fixtures in the free feed, so it never shows up here. */
+  var LEAGUES = {
+    '700': 'eng.1', '740': 'esp.1', '730': 'ita.1', '720': 'ger.1', '710': 'fra.1',
+    '775': 'uefa.champions', '776': 'uefa.europa', '21231': 'ksa.1', '2391': 'caf.champions'
+  };
+  /* ESPN answers a one-day date, and rejects a multi-day range with 400, so the round is
+     built one day at a time. The `all` scoreboard returns every competition in a single
+     response, which keeps it to 13 requests instead of one per league per day. */
+  var ESPN_ROUND = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?limit=1000&dates=';
+  var ROUND_DAYS = 6;
   var FB_VER = '10.12.2';
 
   var TX = {
@@ -106,31 +116,44 @@
 
   /* ---------- matches ---------- */
   function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+  function leagueOf(ev) {
+    var m = /~l:(\d+)~/.exec((ev && ev.uid) || '');
+    return m ? (LEAGUES[m[1]] || '') : '';
+  }
+  function toMatch(ev, slug) {
+    var comp = (ev.competitions || [])[0] || {}, cs = comp.competitors || [];
+    var h = cs.filter(function (x) { return x.homeAway === 'home'; })[0] || {};
+    var a = cs.filter(function (x) { return x.homeAway === 'away'; })[0] || {};
+    var ty = (ev.status || {}).type || {}, when = ev.date || comp.date;
+    if (!when || !ev.id || !h.team || !a.team) return null;
+    var res = null;
+    if (ty.state === 'post' && h.score != null && a.score != null) { res = +h.score > +a.score ? 'H' : (+h.score < +a.score ? 'A' : 'D'); }
+    return {
+      id: slug + ':' + ev.id, slug: slug, date: when, state: ty.state || 'pre', res: res,
+      hs: h.score, as: a.score,
+      home: { name: h.team.displayName || '', logo: h.team.logo || '' },
+      away: { name: a.team.displayName || '', logo: a.team.logo || '' }
+    };
+  }
   function fetchRound() {
     if (st.matches) return Promise.resolve(st.matches);
-    var now = new Date(), end = new Date(now.getTime() + 6 * 86400000), start = new Date(now.getTime() - 6 * 86400000);
-    var range = ymd(start) + '-' + ymd(end);
-    return Promise.all(SLUGS.map(function (slug) {
-      if (slug === 'egy.1') return Promise.resolve([]);
-      return fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/' + slug + '/scoreboard?limit=100&dates=' + range)
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          return (d.events || []).map(function (ev) {
-            var comp = (ev.competitions || [{}])[0], cs = comp.competitors || [];
-            var h = cs.filter(function (x) { return x.homeAway === 'home'; })[0] || {}, a = cs.filter(function (x) { return x.homeAway === 'away'; })[0] || {};
-            var ty = (ev.status || {}).type || {};
-            var res = null;
-            if (ty.state === 'post' && h.score != null && a.score != null) { res = +h.score > +a.score ? 'H' : (+h.score < +a.score ? 'A' : 'D'); }
-            return {
-              id: slug + ':' + ev.id, slug: slug, date: ev.date, state: ty.state || 'pre', res: res,
-              hs: h.score, as: a.score,
-              home: { name: (h.team || {}).displayName || '', logo: (h.team || {}).logo || '' },
-              away: { name: (a.team || {}).displayName || '', logo: (a.team || {}).logo || '' }
-            };
-          });
-        }).catch(function () { return []; });
+    var now = Date.now(), days = [];
+    for (var i = -ROUND_DAYS; i <= ROUND_DAYS; i++) days.push(ymd(new Date(now + i * 86400000)));
+    return Promise.all(days.map(function (day) {
+      return fetch(ESPN_ROUND + day, { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return (d && d.events) || []; })
+        .catch(function () { return []; });
     })).then(function (lists) {
-      var all = [].concat.apply([], lists).sort(function (x, y) { return new Date(x.date) - new Date(y.date); });
+      var seen = {}, all = [];
+      [].concat.apply([], lists).forEach(function (ev) {
+        var slug = leagueOf(ev);
+        if (!slug) return;
+        var m = toMatch(ev, slug);
+        if (!m || seen[m.id]) return;
+        seen[m.id] = 1; all.push(m);
+      });
+      all.sort(function (x, y) { return new Date(x.date) - new Date(y.date); });
       st.matches = all; return all;
     });
   }
@@ -143,15 +166,24 @@
       st.mine = {}; qs.forEach(function (d) { var x = d.data(); st.mine[x.matchId] = x; });
     });
   }
+  /* Picks lock on ESPN's own kick-off time. The record is rebuilt from the round data we
+     fetched from ESPN, never from a kickoff value handed to us, so the lock cannot be
+     moved by tampering with the page. A kickoff that could not belong to this round
+     (more than KICKOFF_MAX_AHEAD away) is refused outright. */
+  var KICKOFF_MAX_AHEAD = 15 * 86400000;
   function savePick(m, pick) {
     if (!st.user) { A.toast(c('needLogin')); return; }
-    if (new Date(m.date) <= new Date()) { A.toast(c('locked')); return; }
+    var official = (st.matches || []).filter(function (x) { return x.id === (m && m.id); })[0];
+    if (!official) { A.toast(c('err')); return; }
+    var ko = new Date(official.date);
+    if (isNaN(ko.getTime()) || ko.getTime() - Date.now() > KICKOFF_MAX_AHEAD) { A.toast(c('err')); return; }
+    if (ko <= new Date()) { A.toast(c('locked')); return; }
     var rec = {
-      uid: st.user.uid, matchId: m.id, pick: pick, week: mWeek(m), kickoff: firebase.firestore.Timestamp.fromDate(new Date(m.date)),
-      home: m.home.name, away: m.away.name, slug: m.slug, at: firebase.firestore.FieldValue.serverTimestamp()
+      uid: st.user.uid, matchId: official.id, pick: pick, week: mWeek(official), kickoff: firebase.firestore.Timestamp.fromDate(ko),
+      home: official.home.name, away: official.away.name, slug: official.slug, at: firebase.firestore.FieldValue.serverTimestamp()
     };
-    st.fb.db.collection('predictions').doc(st.user.uid + '_' + m.id.replace(':', '_')).set(rec).then(function () {
-      st.mine[m.id] = rec; A.toast(c('saved')); paintBody();
+    st.fb.db.collection('predictions').doc(st.user.uid + '_' + official.id.replace(':', '_')).set(rec).then(function () {
+      st.mine[official.id] = rec; A.toast(c('saved')); paintBody();
     }).catch(function () { A.toast(c('err')); });
   }
 
